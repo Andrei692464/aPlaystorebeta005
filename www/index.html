@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>aPlay STORE</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e5e7ef;
+    --brand:#10b981; --brand2:#7c3aed; --blue:#1d5fd6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  button{font:inherit;border:0;cursor:pointer}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
+
+  /* top bar */
+  .top{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;background:var(--bg)}
+  .top img{width:34px;height:34px;border-radius:10px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:.2px}
+  .brand b{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .search{margin:0 16px 8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:12px 16px;color:var(--muted);font-size:15px}
+
+  /* pages */
+  .pages{flex:1;position:relative;overflow:hidden}
+  .page{position:absolute;inset:0;overflow-y:auto;padding:6px 16px 24px;display:none;-webkit-overflow-scrolling:touch}
+  .page.on{display:block}
+  h2{font-size:18px;margin:18px 2px 10px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px}
+  .chip{white-space:nowrap;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .hero{border-radius:22px;padding:20px;color:#fff;background:linear-gradient(135deg,#1d5fd6,#7c3aed);display:flex;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(29,95,214,.28)}
+  .hero img{width:72px;height:72px;border-radius:18px;flex:none}
+  .hero small{opacity:.85;font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:700}
+  .hero h3{margin:2px 0 4px;font-size:22px}
+  .hero p{margin:0;font-size:14px;opacity:.92}
+
+  .row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+  .row img{width:58px;height:58px;border-radius:15px;flex:none}
+  .row .meta{flex:1;min-width:0}
+  .row .name{font-weight:700;font-size:16px}
+  .row .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .btn{padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;background:var(--brand);color:#fff}
+  .btn.ghost{background:#eef1f7;color:var(--ink)}
+  .btn.danger{background:#fee2e2;color:#b91c1c}
+  .empty{text-align:center;color:var(--muted);padding:60px 20px;font-size:15px}
+  .empty .big{font-size:44px;margin-bottom:8px}
+
+  /* detail */
+  .back{background:none;font-size:15px;color:var(--blue);font-weight:700;padding:10px 2px}
+  .dhead{display:flex;gap:16px;align-items:center;margin:4px 0 16px}
+  .dhead img{width:92px;height:92px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+  .dhead h1{font-size:24px;margin:0 0 4px}
+  .dhead .sub{color:var(--muted);font-size:14px}
+  .stats{display:flex;justify-content:space-around;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 6px;margin:6px 0 16px;text-align:center}
+  .stats b{display:block;font-size:16px}
+  .stats span{font-size:12px;color:var(--muted)}
+  .cta{width:100%;padding:15px;border-radius:14px;font-size:17px;font-weight:800;background:var(--brand);color:#fff;position:relative;overflow:hidden}
+  .cta.busy{background:#e6e9f2;color:var(--ink)}
+  .cta .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#34d399,#10b981);transition:width .15s linear}
+  .cta span{position:relative}
+  .shots{display:flex;gap:10px;overflow-x:auto;padding:4px 0}
+  .shot{flex:none;width:130px;height:230px;border-radius:16px;background:linear-gradient(160deg,#dbe7ff,#efe7ff);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:700;color:#334155;font-size:14px}
+  p.desc{color:#334155;line-height:1.5;font-size:15px}
+
+  /* update page */
+  .upd-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px;margin-top:8px;text-align:center}
+  .upd-card img{width:88px;height:88px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin-bottom:14px}
+  .upd-card h1{margin:0 0 6px;font-size:22px}
+  .upd-card .ver{display:inline-block;background:#eef2ff;color:#3730a3;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;margin:8px 0 14px}
+  .upd-card .info{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 18px;text-align:left}
+  .upd-card .info li{margin:6px 0}
+  .upd-progress{display:none;margin:10px 0 16px}
+  .upd-progress.on{display:block}
+  .upd-progress .bar{width:100%;height:8px;border-radius:99px;background:#e5e7ef;overflow:hidden;margin-bottom:8px}
+  .upd-progress .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#10b981);border-radius:99px;transition:width .2s linear}
+  .upd-progress p{margin:0;font-size:13px;color:var(--muted)}
+  .upd-done{display:none;margin:12px 0 8px;color:var(--brand);font-weight:800;font-size:15px}
+  .upd-done.on{display:block}
+  #updCta{width:100%;padding:15px;border-radius:14px;font-size:16px;font-weight:800;background:var(--brand);color:#fff}
+  #updCta:disabled{opacity:.65;cursor:default}
+  .beta-sec{margin-top:18px}
+  .beta-sec h2{margin:0 0 10px}
+  .beta-lock{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:16px;padding:14px;font-size:14px;line-height:1.45}
+  .beta-list{display:flex;flex-direction:column;gap:10px}
+  .beta-list .row .badge{display:inline-block;background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:6px}
+  .beta-empty{text-align:center;color:var(--muted);padding:20px 12px;font-size:14px;background:var(--card);border:1px dashed var(--line);border-radius:16px}
+
+  /* bottom nav */
+  .nav{display:flex;background:#fff;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0))}
+  .nav button{flex:1;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:6px}
+  .nav button svg{width:24px;height:24px}
+  .nav button.on{color:var(--blue)}
+  .nav button.on .pill{background:#e3ecff}
+  .nav button.update{color:#b45309}
+  .nav button.update .pill{background:#fef3c7}
+  .nav button.update.done{color:var(--brand)}
+  .nav button.update.done .pill{background:#d1fae5}
+  .pill{padding:4px 20px;border-radius:999px}
+
+  /* startup splash */
+  #splash{position:fixed;inset:0;z-index:200;background:linear-gradient(160deg,#0f172a,#1d5fd6);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:18px;transition:opacity .45s ease}
+  #splash.hide{opacity:0;pointer-events:none}
+  #splash img{width:110px;height:110px;border-radius:28px;box-shadow:0 12px 36px rgba(0,0,0,.35)}
+  #splash h2{margin:0;font-size:28px;font-weight:800;letter-spacing:.3px}
+  #splash h2 b{background:linear-gradient(90deg,#34d399,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #splash p{margin:0;opacity:.85;font-size:14px}
+  #splash .bar{width:200px;height:6px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+  #splash .bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width 7s linear}
+
+  /* running app */
+  #runner{position:fixed;inset:0;background:#fff;display:none;z-index:50}
+  #runner iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #loading{position:absolute;inset:0;z-index:2;background:linear-gradient(160deg,#0b1d4a,#1d5fd6);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:18px}
+  #loading img{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  #loading h3{margin:0;font-size:26px}
+  #loading p{margin:0;opacity:.85;font-size:14px}
+  .bar{width:200px;height:6px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+
+  /* dialog */
+  #dlg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:28px;z-index:100}
+  #dlg.on{display:flex}
+  .box{background:#fff;border-radius:22px;padding:22px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .box h4{margin:0 0 8px;font-size:19px}
+  .box p{margin:0 0 18px;color:#334155;line-height:1.5;font-size:15px}
+  .box .acts{display:flex;gap:10px;justify-content:flex-end}
+  .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:#111827;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:120;max-width:90%;text-align:center}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<!-- Startup loading screen -->
+<div id="splash">
+  <img src="img/aplay.png" alt="aPlay STORE">
+  <h2>a<b>Play</b> STORE</h2>
+  <div class="bar"><i id="sbar"></i></div>
+  <p id="stxt">Se încarcă… 7s</p>
+</div>
+
+<div id="app">
+  <div class="top"><img src="img/aplay.png" alt=""><div class="brand">a<b>Play</b> STORE</div></div>
+
+  <div class="pages">
+    <!-- STORE HOME -->
+    <section class="page on" id="p-home">
+      <div class="search">Caută aplicații și jocuri</div>
+      <div class="chips"><div class="chip on">Pentru tine</div><div class="chip">Educație</div><div class="chip">Matematică</div><div class="chip">Noi</div></div>
+      <h2>Aplicația săptămânii</h2>
+      <div class="hero" data-open="matenova">
+        <img src="img/matenova.png" alt="">
+        <div><small>Recomandat</small><h3>MateNova</h3><p>Totul pentru mate, într-un singur loc.</p></div>
+      </div>
+      <h2>Disponibile acum</h2>
+      <div class="row" data-open="matenova">
+        <img src="img/matenova.png" alt="">
+        <div class="meta"><div class="name">MateNova</div><div class="sub">Educație • Matematică clasa a V-a</div></div>
+        <button class="btn ghost" data-act="rowbtn">Vezi</button>
+      </div>
+      <div class="empty" style="padding:30px 10px 10px"><div class="sub">Mai multe aplicații vor apărea în curând.</div></div>
+    </section>
+
+    <!-- DETAIL -->
+    <section class="page" id="p-detail">
+      <button class="back" id="back">← Înapoi</button>
+      <div class="dhead">
+        <img src="img/matenova.png" alt="">
+        <div><h1>MateNova</h1><div class="sub">aPlay Studio • Educație</div></div>
+      </div>
+      <div class="stats">
+        <div><b>a V-a</b><span>Clasa</span></div>
+        <div><b>~4 MB</b><span>Dimensiune</span></div>
+        <div><b>Gratuit</b><span>Preț</span></div>
+      </div>
+      <button class="cta" id="cta"><div class="fill" id="fill"></div><span id="ctaTxt">Instalează</span></button>
+      <h2>Capturi de ecran</h2>
+      <div class="shots">
+        <div class="shot">Teme și fișe de lucru</div><div class="shot">Quiz-uri și jocuri</div><div class="shot">Orar și Catalog Viva</div>
+      </div>
+      <h2>Despre această aplicație</h2>
+      <p class="desc">MateNova adună într-un singur loc temele, fișele de lucru, proiectele, quiz-urile, jocurile de calcul, orarul și accesul la Catalog Viva pentru clasa a V-a.</p>
+    </section>
+
+    <!-- INSTALLED -->
+    <section class="page" id="p-installed">
+      <h2 style="margin-top:8px">Aplicații instalate</h2>
+      <div id="instList"></div>
+    </section>
+
+    <!-- UPDATE aPlay -->
+    <section class="page" id="p-update">
+      <h2 style="margin-top:8px">Actualizare aPlay</h2>
+      <div class="upd-card">
+        <img src="img/aplay.png" alt="aPlay STORE">
+        <h1>aPlay STORE</h1>
+        <div class="ver" id="updVerBadge">v3.2.5 disponibilă</div>
+        <ul class="info">
+          <li>Ecran de încărcare la pornire (7 secunde)</li>
+          <li>Icoană aPlay pe loading</li>
+          <li>Versiunea se salvează pe dispozitiv</li>
+          <li>Deblochează Aplicațiile tale BETA</li>
+        </ul>
+        <div class="upd-progress" id="updProg">
+          <div class="bar"><i id="updBar"></i></div>
+          <p id="updProgTxt">Se actualizează…</p>
+        </div>
+        <div class="upd-done" id="updDone">Actualizat la v3.2.5</div>
+        <button id="updCta" type="button">Actualizează la v3.2.5</button>
+      </div>
+
+      <div class="beta-sec">
+        <h2>Aplicațiile tale BETA</h2>
+        <div id="betaGate" class="beta-lock">Actualizează aPlay la v3.2.5 ca să vezi și să instalezi aplicațiile beta create de tine (din Beta Creator).</div>
+        <div id="betaBox" style="display:none">
+          <div class="beta-list" id="betaList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav" id="nav">
+    <button class="on" data-tab="home"><span class="pill"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg></span>Magazin</button>
+    <button data-tab="installed"><span class="pill"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></span>Aplicații instalate</button>
+    <button class="update" id="btnUpdate" data-tab="update" type="button"><span class="pill"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></span><span id="updLabel">Actualizează aPlay</span></button>
+  </nav>
+</div>
+
+<!-- running MateNova -->
+<div id="runner">
+  <iframe id="frame" title="MateNova"></iframe>
+  <div id="loading">
+    <img src="img/matenova.png" alt="">
+    <h3>MateNova</h3>
+    <div class="bar"><i id="lbar"></i></div>
+    <p id="ltxt">Se încarcă aplicația…</p>
+  </div>
+</div>
+
+<div id="dlg"><div class="box"><h4 id="dT"></h4><p id="dP"></p><div class="acts" id="dA"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="cordova.js"></script>
+<script>
+(function(){
+  var INSTALL_MS = 6000, LOAD_MS = 7000, SPLASH_MS = 7000;
+  var KEY = 'aplay_installed_v1';
+  var VER_KEY = 'aplay_app_version';
+  var BETAS_KEY = 'aplay_user_betas';
+  var BETA_INST_KEY = 'aplay_beta_installed';
+  var TARGET_VER = '3.2.5';
+  var $ = function(s){return document.querySelector(s)};
+  var view = 'home';          // home | detail | installed | app | update
+  var installing = false, installedTimer = null, loadTimer = null, appRunning = false, updating = false;
+
+  function getAppVersion(){
+    try{ return localStorage.getItem(VER_KEY) || '1.0.0'; }catch(e){ return window.__aplayVer || '1.0.0'; }
+  }
+  function setAppVersion(v){
+    try{ localStorage.setItem(VER_KEY, v); }catch(e){ window.__aplayVer = v; }
+  }
+  function isUpdated(){ return getAppVersion() === TARGET_VER; }
+
+  function loadUserBetas(){
+    try{
+      var raw = localStorage.getItem(BETAS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){ return []; }
+  }
+  function loadBetaInstalled(){
+    try{
+      var raw = localStorage.getItem(BETA_INST_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){ return []; }
+  }
+  function saveBetaInstalled(ids){
+    try{ localStorage.setItem(BETA_INST_KEY, JSON.stringify(ids)); }catch(e){}
+  }
+  function isBetaInstalled(id){
+    return loadBetaInstalled().indexOf(id) !== -1;
+  }
+  function setBetaInstalled(id, on){
+    var ids = loadBetaInstalled().filter(function(x){ return x !== id; });
+    if(on) ids.push(id);
+    saveBetaInstalled(ids);
+  }
+  function findBeta(id){
+    var list = loadUserBetas();
+    for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
+    return null;
+  }
+
+  /* ---- startup splash: doar după update la v3.2.5 ---- */
+  function runSplash(){
+    var bar = $('#sbar');
+    var txt = $('#stxt');
+    var splash = $('#splash');
+    splash.style.display = 'flex';
+    splash.classList.remove('hide');
+    bar.style.width = '0';
+    bar.style.transition = 'width '+SPLASH_MS+'ms linear';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ bar.style.width = '100%'; });
+    });
+    var t0 = Date.now();
+    var iv = setInterval(function(){
+      var left = Math.max(0, Math.ceil((SPLASH_MS - (Date.now() - t0)) / 1000));
+      txt.textContent = 'Se încarcă… ' + left + 's';
+      if(Date.now() - t0 >= SPLASH_MS){
+        clearInterval(iv);
+        splash.classList.add('hide');
+        setTimeout(function(){ splash.style.display = 'none'; }, 500);
+      }
+    }, 200);
+  }
+
+  if(isUpdated()){
+    runSplash();
+  } else {
+    var splashEl = $('#splash');
+    if(splashEl){ splashEl.style.display = 'none'; }
+  }
+
+  function refreshUpdateBtn(){
+    var btn = $('#btnUpdate');
+    var lab = $('#updLabel');
+    if(!btn || !lab) return;
+    if(isUpdated()){
+      btn.classList.add('done');
+      btn.classList.remove('update');
+      lab.textContent = 'La zi · v'+TARGET_VER;
+    } else {
+      btn.classList.add('update');
+      btn.classList.remove('done');
+      lab.textContent = 'Actualizează aPlay';
+    }
+  }
+
+  function renderUpdatePage(){
+    var badge = $('#updVerBadge');
+    var cta = $('#updCta');
+    var prog = $('#updProg');
+    var done = $('#updDone');
+    var bar = $('#updBar');
+    if(!cta) return;
+    if(isUpdated()){
+      if(badge) badge.textContent = 'Versiune instalată: v'+TARGET_VER;
+      if(prog) prog.classList.remove('on');
+      if(done) done.classList.add('on');
+      cta.textContent = 'Ești la zi';
+      cta.disabled = true;
+      if(bar) bar.style.width = '100%';
+    } else {
+      if(badge) badge.textContent = 'v'+TARGET_VER+' disponibilă';
+      if(prog) prog.classList.remove('on');
+      if(done) done.classList.remove('on');
+      cta.textContent = 'Actualizează la v'+TARGET_VER;
+      cta.disabled = false;
+      if(bar){ bar.style.width = '0'; bar.style.transition = 'none'; }
+    }
+    renderBetas();
+  }
+
+  function renderBetas(){
+    var gate = $('#betaGate');
+    var box = $('#betaBox');
+    var list = $('#betaList');
+    if(!gate || !box || !list) return;
+    if(!isUpdated()){
+      gate.style.display = 'block';
+      box.style.display = 'none';
+      return;
+    }
+    gate.style.display = 'none';
+    box.style.display = 'block';
+    var apps = loadUserBetas();
+    list.innerHTML = '';
+    if(!apps.length){
+      list.innerHTML = '<div class="beta-empty">Nicio aplicație beta găsită în localStorage.<br>Creează una în <b>Beta Creator</b> (aceeași cheie <code>aplay_user_betas</code>).</div>';
+      return;
+    }
+    apps.slice().reverse().forEach(function(a){
+      var r = document.createElement('div');
+      r.className = 'row';
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = a.icon || 'img/aplay.png';
+      img.onerror = function(){ this.src = 'img/aplay.png'; };
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      var name = document.createElement('div');
+      name.className = 'name';
+      name.innerHTML = '';
+      name.appendChild(document.createTextNode(a.name || 'Beta'));
+      var badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'BETA';
+      name.appendChild(badge);
+      var sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = (a.category || 'Beta') + (a.version ? ' · v'+a.version : '') + (a.description ? ' — '+a.description : '');
+      meta.appendChild(name);
+      meta.appendChild(sub);
+      var btn = document.createElement('button');
+      btn.className = 'btn';
+      if(isBetaInstalled(a.id)){
+        btn.textContent = 'Start';
+        btn.onclick = function(){ launchApp(a.name, a.url, a.icon); };
+      } else {
+        btn.className = 'btn ghost';
+        btn.textContent = 'Instalează';
+        btn.onclick = function(){
+          setBetaInstalled(a.id, true);
+          toast((a.name||'Beta')+' instalată');
+          renderBetas();
+          if(view==='installed') renderInstalled();
+        };
+      }
+      r.appendChild(img);
+      r.appendChild(meta);
+      r.appendChild(btn);
+      list.appendChild(r);
+    });
+  }
+
+  function doUpdate(){
+    if(updating || isUpdated()) return;
+    updating = true;
+    var cta = $('#updCta');
+    var prog = $('#updProg');
+    var done = $('#updDone');
+    var bar = $('#updBar');
+    var txt = $('#updProgTxt');
+    if(cta){ cta.disabled = true; cta.textContent = 'Se actualizează…'; }
+    if(prog) prog.classList.add('on');
+    if(done) done.classList.remove('on');
+    if(bar){
+      bar.style.transition = 'none';
+      bar.style.width = '0';
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          bar.style.transition = 'width 2.2s linear';
+          bar.style.width = '100%';
+        });
+      });
+    }
+    var t0 = Date.now();
+    var iv = setInterval(function(){
+      var pct = Math.min(100, Math.round((Date.now()-t0)/22));
+      if(txt) txt.textContent = 'Se actualizează… '+pct+'%';
+      if(pct >= 100){
+        clearInterval(iv);
+        setAppVersion(TARGET_VER);
+        updating = false;
+        if(txt) txt.textContent = 'Finalizat';
+        if(done) done.classList.add('on');
+        if(cta){ cta.textContent = 'Ești la zi'; cta.disabled = true; }
+        refreshUpdateBtn();
+        toast('aPlay actualizat la v'+TARGET_VER);
+        renderUpdatePage();
+        setTimeout(function(){ runSplash(); }, 600);
+      }
+    }, 80);
+  }
+
+  function isInstalled(){ try{return localStorage.getItem(KEY)==='1'}catch(e){return window.__inst===true} }
+  function setInstalled(v){ try{ v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY) }catch(e){ window.__inst=v } }
+
+  function show(id){
+    ['home','detail','installed','update'].forEach(function(n){ $('#p-'+n).classList.toggle('on', n===id) });
+    view = id;
+    document.querySelectorAll('#nav button[data-tab]').forEach(function(b){
+      var tab = b.dataset.tab;
+      var active = (id==='detail' ? 'home' : id) === tab;
+      b.classList.toggle('on', active && tab !== 'update');
+      if(tab === 'update') b.classList.toggle('on', id === 'update');
+    });
+    if(id==='installed') renderInstalled();
+    if(id==='detail') renderCta();
+    if(id==='update') renderUpdatePage();
+  }
+
+  function toast(t){ var e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(function(){e.classList.remove('on')},2600) }
+
+  function dialog(title, text, buttons){
+    $('#dT').textContent=title; $('#dP').textContent=text;
+    var a=$('#dA'); a.innerHTML='';
+    buttons.forEach(function(b){
+      var x=document.createElement('button'); x.className='btn '+(b.cls||''); x.textContent=b.label;
+      x.onclick=function(){ $('#dlg').classList.remove('on'); b.fn&&b.fn() }; a.appendChild(x);
+    });
+    $('#dlg').classList.add('on');
+  }
+
+  /* ---- detail / install ---- */
+  function renderCta(){
+    var cta=$('#cta'), txt=$('#ctaTxt'), fill=$('#fill');
+    if(installing) return;
+    cta.classList.remove('busy'); fill.style.width='0';
+    txt.textContent = isInstalled() ? 'Start' : 'Instalează';
+  }
+  function startInstall(){
+    if(installing) return;
+    installing=true;
+    var cta=$('#cta'), txt=$('#ctaTxt'), fill=$('#fill');
+    cta.classList.add('busy');
+    var t0=Date.now();
+    installedTimer=setInterval(function(){
+      var p=Math.min(1,(Date.now()-t0)/INSTALL_MS);
+      fill.style.width=(p*100)+'%';
+      txt.textContent = p<0.7 ? 'Se descarcă… '+Math.round(p/0.7*100)+'%' : 'Se instalează…';
+      if(p>=1){
+        clearInterval(installedTimer); installing=false; setInstalled(true);
+        renderCta(); toast('MateNova a fost instalată');
+      }
+    },100);
+  }
+  $('#cta').onclick=function(){
+    if(installing) return;
+    if(isInstalled()) launch(); else startInstall();
+  };
+
+  /* ---- installed list ---- */
+  function renderInstalled(){
+    var l=$('#instList'); l.innerHTML='';
+    var hasMate = isInstalled();
+    var betaIds = loadBetaInstalled();
+    var betas = loadUserBetas().filter(function(a){ return betaIds.indexOf(a.id)!==-1; });
+    if(!hasMate && !betas.length){
+      l.innerHTML='<div class="empty"><div class="big">📦</div>Nu ai nicio aplicație instalată încă.<br>Instalează din Magazin sau din BETA (după update).</div>';
+      return;
+    }
+    if(hasMate){
+      var r=document.createElement('div'); r.className='row';
+      r.innerHTML='<img src="img/matenova.png" alt=""><div class="meta"><div class="name">MateNova</div><div class="sub">Instalată • versiunea 1.0</div></div>';
+      var go=document.createElement('button'); go.className='btn'; go.textContent='Start';
+      go.onclick=function(){ launchApp('MateNova','matenova.html','img/matenova.png'); };
+      var rm=document.createElement('button'); rm.className='btn danger'; rm.textContent='✕'; rm.style.padding='10px 14px'; rm.title='Dezinstalează';
+      rm.onclick=function(){
+        dialog('Dezinstalezi MateNova?','Aplicația va dispărea din lista de aplicații instalate.',[
+          {label:'Anulează',cls:'ghost'},
+          {label:'Dezinstalează',cls:'danger',fn:function(){ setInstalled(false); renderInstalled(); toast('MateNova a fost dezinstalată') }}
+        ]);
+      };
+      var box=document.createElement('div'); box.style.cssText='display:flex;gap:8px';
+      box.appendChild(go); box.appendChild(rm); r.appendChild(box); l.appendChild(r);
+    }
+    betas.forEach(function(a){
+      var r=document.createElement('div'); r.className='row';
+      var img=document.createElement('img'); img.alt=''; img.src=a.icon||'img/aplay.png';
+      img.onerror=function(){ this.src='img/aplay.png'; };
+      var meta=document.createElement('div'); meta.className='meta';
+      meta.innerHTML='<div class="name"></div><div class="sub"></div>';
+      meta.querySelector('.name').textContent=(a.name||'Beta')+' · BETA';
+      meta.querySelector('.sub').textContent=(a.version?'v'+a.version+' • ':'')+(a.url||'');
+      var go=document.createElement('button'); go.className='btn'; go.textContent='Start';
+      go.onclick=function(){ launchApp(a.name, a.url, a.icon); };
+      var rm=document.createElement('button'); rm.className='btn danger'; rm.textContent='✕'; rm.style.padding='10px 14px';
+      rm.onclick=function(){
+        var nm=a.name||'Beta';
+        dialog('Dezinstalezi '+nm+'?','Aplicația beta va dispărea din lista instalate.',[
+          {label:'Anulează',cls:'ghost'},
+          {label:'Dezinstalează',cls:'danger',fn:function(){ setBetaInstalled(a.id,false); renderInstalled(); renderBetas(); toast(nm+' a fost dezinstalată'); }}
+        ]);
+      };
+      var box=document.createElement('div'); box.style.cssText='display:flex;gap:8px';
+      box.appendChild(go); box.appendChild(rm);
+      r.appendChild(img); r.appendChild(meta); r.appendChild(box);
+      l.appendChild(r);
+    });
+  }
+
+  /* ---- launch app (MateNova local sau beta URL) ---- */
+  function launch(){ launchApp('MateNova','matenova.html','img/matenova.png'); }
+
+  function launchApp(title, src, iconSrc){
+    if(appRunning) return;
+    appRunning=true; view='app';
+    $('#runner').style.display='block';
+    $('#loading').style.display='flex';
+    var limg = $('#loading img');
+    var lh3 = $('#loading h3');
+    if(limg) limg.src = iconSrc || 'img/aplay.png';
+    if(lh3) lh3.textContent = title || 'Aplicație';
+    $('#lbar').style.width='0';
+    $('#lbar').style.transition='width '+LOAD_MS+'ms linear';
+    $('#frame').src = src || 'about:blank';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ $('#lbar').style.width='100%' }) });
+    var secs=Math.ceil(LOAD_MS/1000);
+    $('#ltxt').textContent='Se încarcă aplicația… '+secs+'s';
+    var t0=Date.now();
+    if(loadTimer) clearInterval(loadTimer);
+    loadTimer=setInterval(function(){
+      var left=Math.max(0,Math.ceil((LOAD_MS-(Date.now()-t0))/1000));
+      $('#ltxt').textContent='Se încarcă aplicația… '+left+'s';
+      if(Date.now()-t0>=LOAD_MS){
+        clearInterval(loadTimer);
+        $('#loading').style.display='none';
+        exitNotice();
+      }
+    },200);
+  }
+  function exitNotice(){
+    dialog('Cum ieși din aplicație',
+      'Ca să ieși din aplicație trebuie să închizi complet aPlay STORE și să o redeschizi.',
+      [{label:'Am înțeles'}]);
+  }
+
+  /* ---- navigation ---- */
+  document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.onclick=function(){ show(b.dataset.tab) } });
+  document.querySelectorAll('[data-open]').forEach(function(e){ e.onclick=function(){ show('detail') } });
+  $('#back').onclick=function(){ show('home') };
+  var updCta = $('#updCta');
+  if(updCta){ updCta.onclick = function(){ doUpdate(); }; }
+
+  function onBack(){
+    if($('#dlg').classList.contains('on')){ $('#dlg').classList.remove('on'); return; }
+    if(appRunning){
+      if($('#loading').style.display!=='none') toast('Se încarcă MateNova…'); else exitNotice();
+      return;
+    }
+    if(view==='detail') return show('home');
+    if(view==='installed') return show('home');
+    if(view==='update') return show('home');
+    if(navigator.app&&navigator.app.exitApp) navigator.app.exitApp();
+  }
+  document.addEventListener('deviceready',function(){ document.addEventListener('backbutton',onBack,false) },false);
+
+  refreshUpdateBtn();
+  show('home');
+})();
+</script>
+</body>
+</html>

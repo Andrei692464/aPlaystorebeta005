@@ -1,0 +1,8 @@
+{
+  "name": "com.aplay.store",
+  "displayName": "aPlay STORE",
+  "version": "1.0.0",
+  "description": "aPlay STORE",
+  "main": "index.html",
+  "license": "Apache-2.0"
+}
